@@ -149,9 +149,29 @@ O teste "ou as tabelas Gold não existem" cobre a primeira execução e o caso d
 
 Definido em [resources/lakehouse_dragonball.job.yml](resources/lakehouse_dragonball.job.yml) e roda em Serverless.
 
+```mermaid
+flowchart LR
+    setup["setup<br/>00_setup.ipynb"]
+
+    subgraph landing["landing · for each raça (3 em paralelo)"]
+        landing_race["landing_race<br/>01_landing.ipynb"]
+    end
+
+    subgraph bronze["bronze · for each raça (1 por vez)"]
+        bronze_race["bronze_race<br/>02_bronze.ipynb"]
+    end
+
+    silver["silver<br/>03_silver.ipynb"]
+    silver_mudou{"silver_mudou<br/>atualizar_gold == 1 ?"}
+    gold["gold<br/>04_gold.ipynb"]
+    fim(["Gold pulada<br/>run termina com sucesso"])
+
+    setup --> landing_race --> bronze_race --> silver --> silver_mudou
+    silver_mudou -- True --> gold
+    silver_mudou -. False .-> fim
 ```
-setup -> landing (for each raça) -> bronze (for each raça) -> silver -> silver_mudou? -> gold
-```
+
+Todas as tasks rodam em **Serverless**. O caminho `False` é o que acontece quando a API não trouxe nada novo: o MERGE altera 0 linhas e a Gold não é recalculada.
 
 - **Parâmetro do Job:** `races`, a lista JSON das 13 raças.
 - **Parâmetro da task:** `race`. O `for_each_task` passa cada item da lista (`{{input}}`) para os notebooks de landing e bronze.
