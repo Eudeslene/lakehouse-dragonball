@@ -1,4 +1,4 @@
-# Lakehouse Dragon Ball
+# <img src="https://dragonball-api.com/characters/goku_normal.webp" alt="Goku" height="56"> Lakehouse Dragon Ball
 
 Projeto final 01 de pleno: um lakehouse no Databricks (Free Edition), da API até a Gold, com dados da [Dragon Ball API](https://dragonball-api.com/api-docs#/).
 
