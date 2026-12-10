@@ -1,1 +1,9 @@
 .databricks/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Contexto local para o Claude Code (nao publicar)
+CONTEXTO_PROJETO.md
