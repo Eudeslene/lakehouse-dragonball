@@ -1,0 +1,53 @@
+# Job do pipeline: landing -> bronze -> silver -> gold.
+# Os caminhos dos notebooks sao relativos a este arquivo (resources/), por isso ../src/.
+
+resources:
+  jobs:
+    lakehouse_dragonball:
+      name: lakehouse_dragonball
+
+      # Parametro do Job: as fatias (racas) que serao extraidas da API
+      parameters:
+        - name: races
+          default: '["Saiyan","Namekian","Human","Majin","Frieza Race","Jiren Race","Android","God","Angel","Evil","Unknown","Nucleico benigno","Nucleico"]'
+
+      tasks:
+        # 1) Landing: uma execucao por raca (parametro da task = race)
+        - task_key: landing
+          for_each_task:
+            inputs: "{{job.parameters.races}}"
+            concurrency: 3
+            task:
+              task_key: landing_race
+              notebook_task:
+                notebook_path: ../src/01_landing.ipynb
+                base_parameters:
+                  race: "{{input}}"
+
+        # 2) Bronze: uma execucao por raca, so depois da landing
+        - task_key: bronze
+          depends_on:
+            - task_key: landing
+          for_each_task:
+            inputs: "{{job.parameters.races}}"
+            concurrency: 3
+            task:
+              task_key: bronze_race
+              notebook_task:
+                notebook_path: ../src/02_bronze.ipynb
+                base_parameters:
+                  race: "{{input}}"
+
+        # 3) Silver: contrato, data quality e MERGE, depois da bronze
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: ../src/03_silver.ipynb
+
+        # 4) Gold: tabelas de negocio e conferencia, depois da silver
+        - task_key: gold
+          depends_on:
+            - task_key: silver
+          notebook_task:
+            notebook_path: ../src/04_gold.ipynb
