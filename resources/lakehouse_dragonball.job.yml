@@ -1,4 +1,4 @@
-# Job do pipeline: landing -> bronze -> silver -> gold.
+# Job do pipeline: setup -> landing -> bronze -> silver -> (silver_mudou?) -> gold.
 # Os caminhos dos notebooks sao relativos a este arquivo (resources/), por isso ../src/.
 
 resources:
@@ -12,8 +12,16 @@ resources:
           default: '["Saiyan","Namekian","Human","Majin","Frieza Race","Jiren Race","Android","God","Angel","Evil","Unknown","Nucleico benigno","Nucleico"]'
 
       tasks:
+        # 0) Setup: cria catalogo, schemas e volume (IF NOT EXISTS, pode rodar sempre).
+        #    Garante que o Job roda do zero num workspace novo.
+        - task_key: setup
+          notebook_task:
+            notebook_path: ../src/00_setup.ipynb
+
         # 1) Landing: uma execucao por raca (parametro da task = race)
         - task_key: landing
+          depends_on:
+            - task_key: setup
           for_each_task:
             inputs: "{{job.parameters.races}}"
             concurrency: 3
@@ -24,13 +32,16 @@ resources:
                 base_parameters:
                   race: "{{input}}"
 
-        # 2) Bronze: uma execucao por raca, so depois da landing
+        # 2) Bronze: uma execucao por raca, so depois da landing.
+        #    concurrency 1: todas as racas gravam na MESMA tabela Delta (replaceWhere
+        #    por _race_slice); em paralelo, as escritas podem conflitar
+        #    (ConcurrentAppendException) e a primeira execucao disputaria o CREATE TABLE.
         - task_key: bronze
           depends_on:
             - task_key: landing
           for_each_task:
             inputs: "{{job.parameters.races}}"
-            concurrency: 3
+            concurrency: 1
             task:
               task_key: bronze_race
               notebook_task:
@@ -45,9 +56,22 @@ resources:
           notebook_task:
             notebook_path: ../src/03_silver.ipynb
 
-        # 4) Gold: tabelas de negocio e conferencia, depois da silver
-        - task_key: gold
+        # 4) Condicao: a Gold so roda se a Silver mudou.
+        #    A silver publica o task value atualizar_gold = 1 quando o MERGE alterou
+        #    alguma linha (ou quando as tabelas Gold ainda nao existem), senao 0.
+        #    Com 0, a Gold e pulada: nao recalcula o que daria o mesmo resultado.
+        - task_key: silver_mudou
           depends_on:
             - task_key: silver
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.silver.values.atualizar_gold}}"
+            right: "1"
+
+        # 5) Gold: tabelas de negocio e conferencia, so quando a condicao e verdadeira
+        - task_key: gold
+          depends_on:
+            - task_key: silver_mudou
+              outcome: "true"
           notebook_task:
             notebook_path: ../src/04_gold.ipynb
