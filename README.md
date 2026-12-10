@@ -202,9 +202,6 @@ A Dragon Ball API é pública e não usa chave, então não há segredo no códi
 
 ## Dificuldades
 
-- **Notebook Python ligado a um SQL Warehouse:** aparecia "Non-SQL cells will fail". Resolvi conectando o notebook ao Serverless.
-- **Git não instalado no Windows:** o "Git: Clone" não aparecia no VS Code. Resolvi instalando o Git.
-- **Databricks CLI não reconhecido depois da instalação:** o terminal guardava o PATH antigo. Resolvi recarregando o PATH ou reabrindo o VS Code.
 - **A resposta da API muda com filtro:** com `?race=` vem uma lista sem `meta`. A conferência passou a usar a lista completa.
 - **Ki em formatos inconsistentes:** escrevi um conversor tolerante e guardei o texto original.
 - **Execução do zero pelo Job:** a primeira execução precisava que catálogo e schemas já existissem. Resolvi incluindo a task `setup`, e as escritas da Bronze passaram a rodar uma raça por vez.
