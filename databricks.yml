@@ -1,0 +1,17 @@
+# Bundle do projeto final: Lakehouse Dragon Ball
+# Pipeline: landing -> bronze -> silver -> gold, com depends_on entre as camadas.
+# Compute: nenhum cluster declarado, entao as tasks rodam em Serverless (Free Edition).
+# Os notebooks ficam em src/ e a definicao do Job em resources/.
+
+bundle:
+  name: lakehouse_dragonball
+
+include:
+  - resources/*.yml
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://dbc-298947d4-4a36.cloud.databricks.com
